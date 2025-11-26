@@ -14,55 +14,45 @@ from pathlib import Path
 
 import modal
 
+# # Constants
+APP_NAME = "triton-embedding"
+CLS_NAME = "TritonServer"
+
 # GPU Config
 GPU_TYPE = "H100"
-
-# Modal storage
-model_volume = modal.Volume.from_name("triton-cache", create_if_missing=True)
 
 # Path specification for HF and Triton caches
 VOL_MNT = Path("/data")
 HF_HOME = VOL_MNT / "huggingface"
 MODEL_REPO = VOL_MNT / "triton_repo" / GPU_TYPE
 
+# ## Cache
+model_volume = modal.Volume.from_name("triton-cache", create_if_missing=True)
+
 # # Image
 triton_image = (
     modal.Image.from_registry(
         "nvcr.io/nvidia/tritonserver:25.06-py3",
-        add_python="3.12",
     )
-    # This stuff is used to build the Triton Model repo.
-    .uv_pip_install(
-        "torch",
-        "transformers",
-        "pillow",
-        "tritonclient[all]",
-        "tqdm",
-        "hf_transfer",
-        "tensorrt",
-        "onnx",
-        "onnxscript",
-        "pynvml",
-        "fastapi",
-        "ftfy",
-        "hf-xet",
+    # Extra libs for the model implementation in `gte_model.py`
+    .run_commands("python3 -m pip install --no-cache-dir transformers torch")
+    .run_commands(
+        "ln -sf /usr/bin/python3 /usr/bin/python",
     )
     .env({"HF_HOME": HF_HOME.as_posix(), "HF_XET_HIGH_PERFORMANCE": "1"})
     .entrypoint([])
-    .add_local_python_source("gte_repo_helper")
+    .add_local_python_source("gte_repo_helper", "gte_model")
 )
 
 # Cache imports in the image
 with triton_image.imports():
     import urllib.request
-
     from tqdm import tqdm
-
     from gte_repo_helper import build_default_triton_gte_repo
 
 
 app = modal.App(
-    "triton-embedding",
+    APP_NAME,
     image=triton_image,
     volumes={VOL_MNT.as_posix(): model_volume},
     secrets=[modal.Secret.from_name("huggingface-secret")],
@@ -83,7 +73,6 @@ class TritonServer:
         self.triton_model_name = build_default_triton_gte_repo(
             model_volume=model_volume,
             repo_path=MODEL_REPO,
-            GPU=GPU_TYPE,
         )
 
         # 2) Start Triton server
