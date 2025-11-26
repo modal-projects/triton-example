@@ -5,7 +5,7 @@ After deploying:
     modal deploy triton_server.py
 
 Run:
-    python triton_client.py --prompt "hello there"
+    python example.py --prompt "hello there"
 """
 
 from __future__ import annotations
