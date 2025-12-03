@@ -7,7 +7,7 @@ import modal
 
 # Path specification for HF and Triton caches
 VOL_MNT: Path = Path("/mnt/cache")
-HF_HOME: Path = VOL_MNT / "huggingface"
+HF_HOME: Path = VOL_MNT / "cache"
 MODEL_REPO_PATH: Path = Path("/root/models")
 
 # Use a Volume to cache HuggingFace models so we don't download them on
@@ -32,7 +32,6 @@ app = modal.App(
     "triton-embedding",
     image=triton_image,
     volumes={VOL_MNT.as_posix(): model_volume},
-    secrets=[modal.Secret.from_name("huggingface-secret")],
 )
 
 
