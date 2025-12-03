@@ -2,8 +2,8 @@ import json
 
 import torch
 import torch.nn.functional as F
-from transformers import AutoTokenizer, AutoModel
 import triton_python_backend_utils as pb_utils
+from transformers import AutoModel, AutoTokenizer
 
 
 class TritonPythonModel:
@@ -25,17 +25,12 @@ class TritonPythonModel:
         model_config = json.loads(args["model_config"])
         params = model_config.get("parameters", {})
 
-        def _get_param(name: str, default: str | None = None) -> str | None:
-            """
-            This is a helper for reading Triton's config.pbtext,
-                which is passed here on init .
-            """
-            v = params.get(name, {}).get("string_value")
-            return v if v is not None else default
+        def _get_param(name: str) -> str | None:
+            return params.get(name, {}).get("string_value")
 
         self.model_name = _get_param("hf_model_name")
-        self.revision = _get_param("hf_revision", None)
-        self.max_seq_len = int(_get_param("max_seq_len", "512"))
+        self.revision = _get_param("hf_revision")
+        self.max_seq_len = int(_get_param("max_seq_len") or 512)
 
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
 

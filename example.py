@@ -8,15 +8,12 @@ Run:
     python example.py --prompt "hello there"
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import urllib.request
-from typing import Any, List
+from typing import Any
 
 import modal
-from triton_server import APP_NAME, CLS_NAME
 
 
 def build_payload(prompt: str) -> dict[str, Any]:
@@ -54,11 +51,11 @@ def triton_infer(
         return json.loads(r.read().decode("utf-8"))
 
 
-def reshape_embedding(response: dict[str, Any]) -> List[List[float]]:
-    out0 = response["outputs"][0]
-    flat: List[float] = out0["data"]
-    dim: int = out0["shape"][-1]
-    return [flat[i : i + dim] for i in range(0, len(flat), dim)]
+def reshape_embedding(response: dict[str, Any]) -> list[list[float]]:
+    output = response["outputs"][0]
+    data: list[float] = output["data"]
+    dim: int = output["shape"][-1]
+    return [data[i : i + dim] for i in range(0, len(data), dim)]
 
 
 def main() -> None:
@@ -66,29 +63,23 @@ def main() -> None:
     parser.add_argument(
         "--prompt",
         type=str,
-        default="Triton on Modal rocks!",
+        default="Triton on Modal!",
         help="Input text to embed.",
     )
     args = parser.parse_args()
 
-    prompt = args.prompt
-
     # Connect to deployed class
-    server = modal.Cls.from_name(APP_NAME, CLS_NAME)()
+    server = modal.Cls.from_name("triton-embedding", "TritonServer")()
     triton_url = server.serve.get_web_url()
-    # This call also triggers a container startup
-    model_name = server.get_model_name.remote()
 
-    print(f"model_name = {model_name}")
     print(f"triton_url = {triton_url}")
 
-    payload = build_payload(prompt)
-    response = triton_infer(triton_url, model_name, payload)
-    emb = reshape_embedding(response)
+    payload = build_payload(args.prompt)
+    response = triton_infer(triton_url, "gte-embedding", payload)
+    embedding = reshape_embedding(response)
 
-    dim = len(emb[0]) if emb else 0
+    dim = len(embedding[0]) if embedding else 0
     print(f"embedding dim = {dim}")
-    print("embedding[0][:8] =", emb[0][:8])
 
 
 if __name__ == "__main__":
