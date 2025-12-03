@@ -30,4 +30,8 @@ Run the example script with a prompt as follows:
 
 ```shell
 $ python example.py --prompt "Triton on Modal"
+Sending request to triton_url='<YOUR-URL>'
+elapsed = 0.209s
+embedding dim = 1024
+embeddings[0][:8] = [-0.040832020342350006, -0.021930428221821785, 0.010849617421627045, 0.0037354002706706524, -0.023134568706154823, -0.02002531662583351, -0.020769918337464333, -0.015160921961069107]
 ```
