@@ -2,7 +2,7 @@
 
 Deploy a Triton server on Modal serving a text embedding model.
 
-Triton is a high-performance model serving engine from NVIDIA. It's designed to serve multiple models concurrently, saturating a GPU. Triton reads models from a repository path. A "model" is a combination of files that obey this structure:
+[Triton](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/index.html) is a high-performance model-serving engine from NVIDIA, designed to serve multiple models concurrently and fully utilize available GPU resources. Triton loads models from a model repository--a directory containing one or more models, as follows:
 
 ```
 MODEL_REPO/
