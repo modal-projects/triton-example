@@ -10,6 +10,7 @@ Run:
 
 import argparse
 import json
+import time
 import urllib.request
 from typing import Any
 
@@ -73,12 +74,13 @@ def main() -> None:
     triton_url = server.serve.get_web_url()
 
     print(f"Sending request to {triton_url=}")
-
+    start = time.perf_counter()
     payload = build_payload(args.prompt)
     response = triton_infer(triton_url, "gte-embedding", payload)
     embedding = reshape_embedding(response)
 
     dim = len(embedding[0]) if embedding else 0
+    print(f"elapsed = {time.perf_counter() - start:.3f}s")
     print(f"embedding dim = {dim}")
     print(f"embeddings[0][:8] = {embedding[0][:8]}")
 
