@@ -36,8 +36,6 @@ app = modal.App(
 
 
 @app.cls(
-    cpu=8,
-    memory=6 * 1024,
     gpu="a10g",
     timeout=30 * 60,
 )
