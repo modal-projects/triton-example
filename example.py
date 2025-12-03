@@ -72,7 +72,7 @@ def main() -> None:
     server = modal.Cls.from_name("triton-embedding", "TritonServer")()
     triton_url = server.serve.get_web_url()
 
-    print(f"triton_url = {triton_url}")
+    print(f"Sending request to {triton_url=}")
 
     payload = build_payload(args.prompt)
     response = triton_infer(triton_url, "gte-embedding", payload)
@@ -80,6 +80,7 @@ def main() -> None:
 
     dim = len(embedding[0]) if embedding else 0
     print(f"embedding dim = {dim}")
+    print(f"embeddings[0][:8] = {embedding[0][:8]}")
 
 
 if __name__ == "__main__":
