@@ -82,7 +82,7 @@ class TritonServer:
     # Expose the server running on port 8000 as Modal web endpoint.
     @modal.web_server(
         port=8000,
-        label="gte-embeddings",
+        label="gte-embedding",
     )
     def serve(self):
         pass
