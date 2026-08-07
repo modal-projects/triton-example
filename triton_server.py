@@ -43,8 +43,6 @@ app = modal.App(
     # Concurrent requests a single Triton server can handle.
     # Modal will scale containers using this.
     target_concurrency=1_000,
-    # Accept public traffic without a Modal proxy auth token.
-    unauthenticated=True,
 )
 class TritonServer:
     @modal.enter()

@@ -26,7 +26,15 @@ The server endpoint will be available with a public URL.
 
 ## Usage
 
-Run the example script with a prompt as follows:
+The server requires [proxy authentication](https://modal.com/docs/guide/webhook-proxy-auth) (the Modal Servers default). Create a proxy token and export it:
+
+```shell
+modal workspace proxy-tokens create
+export MODAL_PROXY_TOKEN_ID=wk-...
+export MODAL_PROXY_TOKEN_SECRET=ws-...
+```
+
+Then run the example script with a prompt as follows:
 
 ```shell
 $ python example.py --prompt "Triton on Modal"

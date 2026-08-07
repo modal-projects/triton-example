@@ -10,6 +10,7 @@ Run:
 
 import argparse
 import json
+import os
 import time
 import urllib.request
 from typing import Any
@@ -45,7 +46,13 @@ def triton_infer(
     req = urllib.request.Request(
         f"{triton_url}/v2/models/{model_name}/infer",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            # The server requires a Modal proxy token, created with:
+            #   modal workspace proxy-tokens create
+            "Modal-Key": os.environ["MODAL_PROXY_TOKEN_ID"],
+            "Modal-Secret": os.environ["MODAL_PROXY_TOKEN_SECRET"],
+        },
         method="POST",
     )
     with urllib.request.urlopen(req) as r:
