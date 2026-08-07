@@ -35,14 +35,16 @@ app = modal.App(
 )
 
 
-@app.cls(
+@app.server(
     gpu="a10g",
-    timeout=30 * 60,
-)
-@modal.concurrent(
+    port=8000,
+    # Allow Triton up to 5 minutes to start serving on container start.
+    startup_timeout=5 * 60,
     # Concurrent requests a single Triton server can handle.
     # Modal will scale containers using this.
-    max_inputs=1_000,
+    target_concurrency=1_000,
+    # Accept public traffic without a Modal proxy auth token.
+    unauthenticated=True,
 )
 class TritonServer:
     @modal.enter()
@@ -76,14 +78,6 @@ class TritonServer:
             # Exit after 5 minutes
             if (time.time() - start) > 60 * 5:
                 raise RuntimeError("Triton startup timed out")
-
-    # Expose the server running on port 8000 as Modal web endpoint.
-    @modal.web_server(
-        port=8000,
-        label="gte-embedding",
-    )
-    def serve(self):
-        pass
 
     @modal.exit()
     def shutdown_triton_server(self):
