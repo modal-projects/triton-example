@@ -16,7 +16,7 @@ The Triton configuration file (`config.pbtxt`) contains detail about how this mo
 
 ## Deployment
 
-Deploy this server using:
+The Triton process is exposed with [Modal Servers](https://modal.com/docs/guide/servers), Modal's high performance endpoint server. Deploy it using:
 
 ```shell
 modal deploy triton_server.py

@@ -69,9 +69,9 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # Connect to deployed class
-    server = modal.Cls.from_name("triton-embedding", "TritonServer")()
-    triton_url = server.serve.get_web_url()
+    # Connect to deployed server
+    server = modal.Server.from_name("triton-embedding", "TritonServer")
+    triton_url = server.get_url()
 
     print(f"Sending request to {triton_url=}")
     start = time.perf_counter()
