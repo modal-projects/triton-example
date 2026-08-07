@@ -26,7 +26,7 @@ The server endpoint will be available with a public URL.
 
 ## Usage
 
-The server requires [proxy authentication](https://modal.com/docs/guide/webhook-proxy-auth) (the Modal Servers default). Create a proxy token and export it:
+By default, Modal Servers use [proxy authentication](https://modal.com/docs/guide/webhook-proxy-auth) (disable it by passing `unauthenticated=True` to `@app.server()`). Create a proxy token and export it:
 
 ```shell
 modal workspace proxy-tokens create
