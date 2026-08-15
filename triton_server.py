@@ -1,3 +1,4 @@
+import json
 import subprocess
 import time
 import urllib.request
@@ -45,9 +46,12 @@ app = modal.App(
     target_concurrency=1_000,
     # Accept public traffic without a Modal proxy auth token.
     unauthenticated=True,
+    # Snapshot this container, GPU memory included, once Triton is warm.
+    enable_memory_snapshot=True,
+    experimental_options={"enable_gpu_snapshot": True},
 )
 class TritonServer:
-    @modal.enter()
+    @modal.enter(snap=True)
     def _start_triton(self):
         # 1) Start Triton server as a background process
         # Default ports: HTTP=8000, gRPC=8001, metrics=8002.
@@ -56,11 +60,19 @@ class TritonServer:
                 "tritonserver",
                 f"--model-repository={MODEL_REPO_PATH}",
                 "--exit-on-error=true",
+                # Triton's metrics collector polls the GPU from a background thread,
+                # and that does not survive being checkpointed: with metrics on,
+                # snapshot creation fails and the container is restarted, repeatedly.
+                "--allow-metrics=false",
             ]
         )
 
         # 2) Wait for Triton server to be ready
         self._wait_for_server_ready()
+
+        # 3) Warm up before the snapshot is taken, so that the CUDA contexts, the
+        # weights on the GPU and the kernels this request compiles are all in it.
+        self._warmup()
 
     @staticmethod
     def _wait_for_server_ready():
@@ -78,6 +90,31 @@ class TritonServer:
             # Exit after 5 minutes
             if (time.time() - start) > 60 * 5:
                 raise RuntimeError("Triton startup timed out")
+
+    @staticmethod
+    def _warmup():
+        """Run one inference, to move the model onto the GPU and compile its kernels."""
+        payload = json.dumps(
+            {
+                "inputs": [
+                    {
+                        "name": "text",
+                        "datatype": "BYTES",
+                        "shape": [1, 1],
+                        "data": ["warm up the CUDA kernels"],
+                    }
+                ],
+                "outputs": [{"name": "prompt_embedding"}],
+            }
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            "http://localhost:8000/v2/models/gte-embedding/infer",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            assert resp.status == 200
+        print("Triton warm, ready to snapshot")
 
     @modal.exit()
     def shutdown_triton_server(self):
