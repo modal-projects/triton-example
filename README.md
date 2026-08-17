@@ -24,6 +24,38 @@ modal deploy triton_server.py
 
 The server endpoint will be available with a public URL.
 
+## GPU memory snapshots
+
+Triton is compatible with Modal's
+[GPU memory snapshots](https://modal.com/docs/guide/memory-snapshot). The server boots
+Triton, loads the model onto the GPU and sends one warmup request inside a `snap=True`
+lifecycle hook, and Modal checkpoints all of it -- device memory included -- so later
+cold starts restore that work instead of repeating it.
+
+Both of the container's CUDA sessions are checkpointed: `tritonserver` itself, and the
+Python backend's stub process, which is where `model.py` and the weights live. Neither
+`model.py` nor `config.pbtxt` needs to change.
+
+```
+Found 2 PID(s) with CUDA sessions: [4, 72]
+Checkpointing 2 CUDA sessions took => 0.616s
+Snapshot created. Restoring Function from memory snapshot.
+Restoring 2 CUDA session(s) took => 0.657s
+```
+
+One Triton setting has to change: snapshot creation fails while Triton is polling the GPU
+for metrics, and the worker then restarts the container and tries again, over and over, so
+a request can hang for minutes. `--allow-gpu-metrics=false` is the whole fix, and it costs
+only the GPU gauges -- the Prometheus endpoint on port 8002 and its request metrics stay.
+Triton's pinned and CUDA memory pools were the more obvious suspect and make no difference
+either way; disabling either, or both, still fails.
+
+Snapshots are an alpha feature, and the first request after each deploy pays for creating
+the snapshot rather than restoring it. Restoring one is worth roughly half the cold start
+here (median 21s against 39s over six forced cold starts each), and should be worth more
+for a model whose startup does work a snapshot can capture, such as a TensorRT engine
+build or `torch.compile`.
+
 ## Usage
 
 Run the example script with a prompt as follows:
