@@ -60,10 +60,11 @@ class TritonServer:
                 "tritonserver",
                 f"--model-repository={MODEL_REPO_PATH}",
                 "--exit-on-error=true",
-                # Triton's metrics collector polls the GPU from a background thread,
-                # and that does not survive being checkpointed: with metrics on,
-                # snapshot creation fails and the container is restarted, repeatedly.
-                "--allow-metrics=false",
+                # Triton polls the GPU for metrics from a background thread, and that
+                # does not survive being checkpointed: with GPU metrics on, snapshot
+                # creation fails and the container is restarted, repeatedly. The rest
+                # of Triton's metrics, on port 8002, are unaffected and stay on.
+                "--allow-gpu-metrics=false",
             ]
         )
 

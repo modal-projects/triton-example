@@ -43,12 +43,12 @@ Snapshot created. Restoring Function from memory snapshot.
 Restoring 2 CUDA session(s) took => 0.657s
 ```
 
-One Triton setting has to change: snapshot creation fails while Triton's metrics
-collector is running, and the worker then restarts the container and tries again, over
-and over, so a request can hang for minutes. Turning metrics off is the only change
-Triton needs -- its memory pools, a more obvious suspect, make no difference either way.
-`--allow-gpu-metrics=false` is enough on its own if you want to keep the Prometheus
-endpoint on port 8002 and lose only the GPU gauges.
+One Triton setting has to change: snapshot creation fails while Triton is polling the GPU
+for metrics, and the worker then restarts the container and tries again, over and over, so
+a request can hang for minutes. `--allow-gpu-metrics=false` is the whole fix, and it costs
+only the GPU gauges -- the Prometheus endpoint on port 8002 and its request metrics stay.
+Triton's pinned and CUDA memory pools were the more obvious suspect and make no difference
+either way; disabling either, or both, still fails.
 
 Snapshots are an alpha feature, and the first request after each deploy pays for creating
 the snapshot rather than restoring it. Restoring one is worth roughly half the cold start
