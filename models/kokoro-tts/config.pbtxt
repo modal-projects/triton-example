@@ -1,0 +1,42 @@
+name: "kokoro-tts"
+backend: "python"
+max_batch_size: 1
+
+input [
+    {
+        # Pre-tokenized input from client: [0, token1, token2, ..., 0]
+        name: "input_ids"
+        data_type: TYPE_INT64
+        dims: [ -1 ]
+    },
+    {
+        name: "voice"
+        data_type: TYPE_STRING
+        dims: [ 1 ]
+        optional: true
+    },
+    {
+        name: "speed"
+        data_type: TYPE_FP32
+        dims: [ 1 ]
+        optional: true
+    }
+]
+
+output [
+    {
+        # Raw float32 audio - client handles post-processing
+        name: "audio"
+        data_type: TYPE_FP32
+        dims: [ -1 ]
+    }
+]
+
+instance_group [ { kind: KIND_CPU, count: 8 } ]
+
+parameters [
+    {
+        key: "voices_path"
+        value: { string_value: "/mnt/kokoro/voices" }
+    }
+]

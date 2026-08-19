@@ -1,0 +1,33 @@
+name: "kokoro-onnx"
+backend: "onnxruntime"
+max_batch_size: 0
+
+input [
+    {
+        name: "input_ids"
+        data_type: TYPE_INT64
+        dims: [ 1, -1 ]
+    },
+    {
+        name: "style"
+        data_type: TYPE_FP32
+        dims: [ 1, 256 ]
+    },
+    {
+        name: "speed"
+        data_type: TYPE_FP32
+        dims: [ 1 ]
+    }
+]
+
+output [
+    {
+        name: "waveform"
+        data_type: TYPE_FP32
+        dims: [ 1, -1 ]
+    }
+]
+
+# Reduce instance count - N instances competing for same GPU causes contention
+# Fewer instances = less context switching overhead
+instance_group [ { kind: KIND_GPU, count: 8 } ]
